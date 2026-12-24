@@ -27,7 +27,7 @@ Bu uygulama herhangi bir özel API anahtarı veya kimlik doğrulama **gerektirme
 ## 🛠️ Teknik Detaylar
 - **Styling:** Tailwind CSS & Mistral AI Design System
 - **Storage:** Browser LocalStorage API
-- **API Source:** ClinicalTrials.gov API v2
+- **API Source:** NIH ClinicalTrials.gov API v2 (clinicaltrials.gov)
 
 ## 🏆 Krediler & Açık Kaynak Teşekkürleri
 - **[ClinicalTrials.gov](https://clinicaltrials.gov/):** U.S. NIH / National Library of Medicine açık klinik araştırma veri tabanı için teşekkürler.
@@ -36,7 +36,7 @@ Bu uygulama herhangi bir özel API anahtarı veya kimlik doğrulama **gerektirme
 - **[VoltAgent / awesome-design-md](https://github.com/VoltAgent/awesome-design-md):** Mistral AI Tasarım Sistemi.
 
 ## 📜 Lisans
-MIT Lisansı altında açık kaynak olarak paylaşılmıştır.
+[MIT Lisansı](LICENSE) altında açık kaynak olarak paylaşılmıştır.
 
 ---
 Daha fazla açık kaynak mikro uygulama için [GitHub profilimi](https://github.com/melihkarasu) ziyaret edebilirsiniz.
@@ -47,7 +47,3 @@ Daha fazla açık kaynak mikro uygulama için [GitHub profilimi](https://github.
 ## 🧩 Proje Hakkında
 
 Bu uygulama, [VibeCodedApps](https://github.com/melihkarasu/VibeCodedApps) mikro uygulama koleksiyonunun bir parçası olarak üretilmiş açık kaynak standalone sürümdür.
-
-## Lisans
-
-Bu proje [MIT Lisansı](LICENSE) altında açık kaynak olarak paylaşılmıştır.
