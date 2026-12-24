@@ -8,6 +8,109 @@ if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async
   return window.VibeRuntime ? window.VibeRuntime.storage.set(aid, k, v) : false;
 };
 
+function isKlinikStandalone() {
+  if (typeof window !== 'undefined' && window.__VIBE_STANDALONE__ === true) return true;
+  if (typeof window !== 'undefined' && window.VibeRuntime && window.VibeRuntime.isStandalone === true) return true;
+  try {
+    const h = (window.location && window.location.hostname) || '';
+    const p = (window.location && window.location.protocol) || '';
+    return p === 'file:' || h.endsWith('.github.io');
+  } catch (_) { return false; }
+}
+
+const LOCAL_CONDITION_TR_MAP = {
+  kanser: 'cancer', onkoloji: 'oncology', 'tümör': 'tumor', 'lösemi': 'leukemia', lenfoma: 'lymphoma',
+  'meme kanseri': 'breast cancer', 'akciğer kanseri': 'lung cancer', diyabet: 'diabetes',
+  'şeker': 'diabetes', 'şeker hastalığı': 'diabetes mellitus', alzheimer: 'alzheimer',
+  demans: 'dementia', parkinson: 'parkinson', kalp: 'heart failure', 'kardiyovasküler': 'cardiovascular',
+  tansiyon: 'hypertension', hipertansiyon: 'hypertension', 'astım': 'asthma', koah: 'copd',
+  obezite: 'obesity', covid: 'covid-19', mrna: 'mrna vaccine', crispr: 'crispr',
+  'gen terapisi': 'gene therapy', 'nadir hastalık': 'rare disease', 'otoimmün': 'autoimmune',
+  romatizma: 'rheumatoid arthritis', 'multipl skleroz': 'multiple sclerosis', ms: 'multiple sclerosis', epilepsi: 'epilepsy'
+};
+
+const LOCAL_PRESET_STUDIES = [
+  { nctId: 'NCT05118789', briefTitle: 'İleri Evre Akciğer Kanserinde Yeni Nesil İmmünoterapi ve Hedefe Yönelik Tedavi', officialTitle: 'A Phase 3, Randomized Study of Targeted Immunotherapy in Advanced Non-Small Cell Lung Cancer', overallStatus: 'RECRUITING', phases: ['PHASE3'], conditions: ['Non-Small Cell Lung Cancer', 'Akciğer Kanseri'], leadSponsor: 'Global Oncology Research Network', briefSummary: 'Geleneksel kemoterapiye dirençli ileri evre küçük hücreli dışı akciğer kanseri hastalarında yeni nesil PD-L1 inhibitörü immünoterapinin klinik etkinliği incelenmektedir.', locations: [{ city: 'İstanbul', country: 'Turkey', facility: 'İstanbul Üniversitesi Cerrahpaşa Tıp Fakültesi' }, { city: 'Ankara', country: 'Turkey', facility: 'Hacettepe Üniversitesi Onkoloji Hastanesi' }, { city: 'İzmir', country: 'Turkey', facility: 'Ege Üniversitesi Tıp Fakültesi Hastanesi' }], eligibility: '18 yaş ve üzeri Evre IIIB/IV KHDAK hastaları.' },
+  { nctId: 'NCT04875624', briefTitle: 'Tip 2 Diyabette Haftalık İnsülin ve GLP-1 Reseptör Agonisti Kombinasyonu', officialTitle: 'Efficacy and Safety of Once-Weekly Basal Insulin Analogue Combined with GLP-1 RA in Type 2 Diabetes', overallStatus: 'ACTIVE_NOT_RECRUITING', phases: ['PHASE3'], conditions: ['Type 2 Diabetes Mellitus', 'Tip 2 Diyabet'], leadSponsor: 'Metabolic Disease Clinical Trials Consortium', briefSummary: 'Haftada bir kez uygulanan bazal insülin analoğunun HbA1c seviyeleri ve kilo kontrolü üzerindeki etkinliği değerlendirilmektedir.', locations: [{ city: 'Ankara', country: 'Turkey', facility: 'Ankara Üniversitesi İbn-i Sina Hastanesi' }, { city: 'İstanbul', country: 'Turkey', facility: 'Marmara Üniversitesi Pendik EAH' }], eligibility: 'En az 1 yıldır Tip 2 Diyabet tanısı, 18-75 yaş.' },
+  { nctId: 'NCT05224856', briefTitle: 'Erken Evre Alzheimer Hastalığında Amiloid Plak Hedefli Monoklonal Antikor Tedavisi', officialTitle: 'A Double-Blind Phase 2 Study of Anti-Amyloid Monoclonal Antibody in Early Alzheimer Disease', overallStatus: 'RECRUITING', phases: ['PHASE2'], conditions: ['Alzheimer Disease', 'Mild Cognitive Impairment', 'Alzheimer'], leadSponsor: 'International Neuroscience Research Alliance', briefSummary: 'Beyindeki amiloid-beta plaklarını hedefleyerek nöron kaybını yavaşlatmayı amaçlayan monoklonal antikor çalışması.', locations: [{ city: 'İstanbul', country: 'Turkey', facility: 'İstanbul Tıp Fakültesi Nöroloji Anabilim Dalı' }, { city: 'Boston', country: 'United States', facility: 'Massachusetts General Hospital' }], eligibility: '50-85 yaş aralığı, MMSE skoru 22-30.' },
+  { nctId: 'NCT05984123', briefTitle: 'mRNA Tabanlı Kişiselleştirilmiş Kanser Aşılarının Melanomda Cerrahi Sonrası Etkisi', officialTitle: 'Phase 2b Study of Individualized Neoantigen mRNA Vaccine Plus Pembrolizumab in High-Risk Melanoma', overallStatus: 'RECRUITING', phases: ['PHASE2'], conditions: ['Melanoma', 'mRNA Tedavisi'], leadSponsor: 'BioTech Genomic Solutions', briefSummary: 'Kişiye özel üretilen mRNA kanser aşısının cerrahi sonrası nüks riskini önlemedeki etkinliğini inceleyen çalışma.', locations: [{ city: 'İzmir', country: 'Turkey', facility: 'Dokuz Eylül Üniversitesi Onkoloji Enstitüsü' }, { city: 'Houston', country: 'United States', facility: 'MD Anderson Cancer Center' }], eligibility: 'Tamamen rezeke edilmiş Evre IIIB/IV kutanöz melanom.' }
+];
+
+async function searchStudiesStandalone(query, phase, status, turkeyOnly) {
+  const cleanQ = String(query || 'kanser').replace(/[^a-zA-Z0-9\s\-ğüşıöçĞÜŞİÖÇ.,]/g, '').slice(0, 60).trim();
+  const lowerQ = cleanQ.toLowerCase();
+  const mappedCond = LOCAL_CONDITION_TR_MAP[lowerQ] || lowerQ;
+  const finalStudies = [];
+  try {
+    let url = `https://clinicaltrials.gov/api/v2/studies?query.cond=${encodeURIComponent(mappedCond)}&pageSize=15`;
+    if (turkeyOnly) url += `&query.locn=${encodeURIComponent('Turkey')}`;
+    if (status && status !== 'ALL') url += `&filter.overallStatus=${encodeURIComponent(status)}`;
+    const res = await fetch(url);
+    if (res.ok) {
+      const apiData = await res.json();
+      (apiData.studies || []).forEach(st => {
+        const proto = st.protocolSection || {};
+        const idMod = proto.identificationModule || {};
+        const statMod = proto.statusModule || {};
+        const desMod = proto.designModule || {};
+        const condMod = proto.conditionsModule || {};
+        const sponMod = proto.sponsorCollaboratorsModule || {};
+        const descMod = proto.descriptionModule || {};
+        const locMod = proto.contactsLocationsModule || {};
+        const eligMod = proto.eligibilityModule || {};
+        const phases = desMod.phases || ['Belirtilmemiş'];
+        if (phase !== 'ALL' && !phases.includes(phase)) return;
+        finalStudies.push({
+          nctId: idMod.nctId || 'NCT00000000',
+          briefTitle: idMod.briefTitle || 'Klinik Araştırma Başlığı',
+          officialTitle: idMod.officialTitle || idMod.briefTitle || '',
+          overallStatus: statMod.overallStatus || 'ACTIVE',
+          phases,
+          conditions: condMod.conditions || [mappedCond],
+          leadSponsor: (sponMod.leadSponsor && sponMod.leadSponsor.name) || 'Bağımsız Araştırma Grubu',
+          briefSummary: descMod.briefSummary || 'Ayrıntılı araştırma özeti kütükte kayıtlıdır.',
+          locations: (locMod.locations || []).slice(0, 4).map(l => ({ city: l.city || 'Merkez', country: l.country || 'Bilinmiyor', facility: l.facility || 'Klinik Araştırma Merkezi' })),
+          eligibility: eligMod.eligibilityCriteria || 'Detaylı kriterler için resmi protokole bakınız.',
+          startDate: (statMod.startDateStruct && statMod.startDateStruct.date) || 'Belirtilmemiş',
+          completionDate: (statMod.completionDateStruct && statMod.completionDateStruct.date) || 'Devam Ediyor'
+        });
+      });
+    }
+  } catch (_) {}
+  LOCAL_PRESET_STUDIES.forEach(ps => {
+    const matchCond = ps.conditions.some(c => c.toLowerCase().includes(lowerQ) || c.toLowerCase().includes(mappedCond));
+    const matchCountry = !turkeyOnly || ps.locations.some(l => l.country.toLowerCase() === 'turkey');
+    const matchPhase = phase === 'ALL' || ps.phases.includes(phase);
+    const matchStatus = status === 'ALL' || ps.overallStatus === status;
+    if (matchCond && matchCountry && matchPhase && matchStatus && !finalStudies.some(s => s.nctId === ps.nctId)) {
+      finalStudies.unshift(ps);
+    }
+  });
+  return { success: true, query: cleanQ, translatedQuery: mappedCond, count: finalStudies.length, studies: finalStudies };
+}
+
+async function fetchStudyDetailStandalone(nctId) {
+  const cleanId = String(nctId || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+  const preset = LOCAL_PRESET_STUDIES.find(s => s.nctId === cleanId);
+  if (preset) return { success: true, study: preset };
+  const res = await fetch(`https://clinicaltrials.gov/api/v2/studies/${encodeURIComponent(cleanId)}`);
+  if (!res.ok) return { success: false, error: 'Çalışma detayları bulunamadı.' };
+  const data = await res.json();
+  const proto = data.protocolSection || {};
+  const idMod = proto.identificationModule || {};
+  const statMod = proto.statusModule || {};
+  const desMod = proto.designModule || {};
+  return {
+    success: true,
+    study: {
+      nctId: idMod.nctId,
+      briefTitle: idMod.briefTitle,
+      overallStatus: statMod.overallStatus || 'ACTIVE',
+      phases: desMod.phases || ['Belirtilmemiş']
+    }
+  };
+}
+
 // Klinik Araştırmalar Radarı - Client Application
 // U.S. NIH ClinicalTrials.gov API v2 Entegrasyonu & Canlı Çalışma Takibi
 
@@ -49,20 +152,25 @@ async function searchStudies(customQuery) {
   }
 
   try {
-    const res = await fetch(apiUrl);
-    const data = await res.json();
+    let data;
+    if (isKlinikStandalone()) {
+      data = await searchStudiesStandalone(q, currentPhase, currentStatus, isTurkeyOnly);
+    } else {
+      const res = await fetch(apiUrl);
+      data = await res.json();
+    }
 
     if (loadingIndicator) loadingIndicator.classList.add('hidden');
 
     if (!data.success || !data.studies || data.studies.length === 0) {
       if (container) {
-        container.innerHTML = `
+        window.vibeSetHTML(container, `
           <div class="col-span-full p-12 text-center rounded-2xl bg-white border border-dashed border-stone-300 text-mistral-slate">
             <span class="text-3xl block mb-2"><svg class="w-6 h-6 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
             <strong class="text-mistral-ink block mb-1">"${escapeHtml(q)}" İçin Eşleşen Klinik Çalışma Bulunamadı</strong>
             <p class="text-xs text-mistral-stone">Filtreleri gevşetebilir veya farklı bir hastalık/tedavi terimi aratabilirsiniz.</p>
           </div>
-        `;
+        `);
       }
       if (countLabel) countLabel.innerText = '0 Çalışma';
       return;
@@ -76,7 +184,7 @@ async function searchStudies(customQuery) {
     if (loadingIndicator) loadingIndicator.classList.add('hidden');
     console.error('Klinik çalışma arama hatası:', err);
     if (container) {
-      container.innerHTML = '<div class="col-span-full p-8 text-center text-rose-600 text-sm">Veriler yüklenirken bağlantı hatası oluştu.</div>';
+      window.vibeSetHTML(container, '<div class="col-span-full p-8 text-center text-rose-600 text-sm">Veriler yüklenirken bağlantı hatası oluştu.</div>');
     }
   }
 }
@@ -126,7 +234,7 @@ function renderStudyCards(studies) {
   const container = document.getElementById('studies-grid');
   if (!container) return;
 
-  container.innerHTML = studies.map(st => {
+  window.vibeSetHTML(container, studies.map(st => {
     const { badgeClass: phaseBadgeClass, label: phaseLabel } = getPhaseBadgeInfo(st.phases);
     const { badgeClass: statusBadgeClass, label: statusLabel } = getStatusPillInfo(st.overallStatus);
 
@@ -157,10 +265,10 @@ function renderStudyCards(studies) {
             </span>
             <button 
               type="button" 
-              data-vibe-onclick="toggleFollowStudy|t:${escapeHtml(st.nctId)} 
+              data-vibe-onclick="toggleFollowStudy|${window.vibeEncodeToken(st.nctId)}" 
               title="${isFollowed ?'Takibi Bırak' : 'Bu Klinik Çalışmayı Takip Et / Favla'}"
               class="w-7 h-7 rounded-lg ${isFollowed ? 'bg-amber-100 text-amber-600 border border-amber-300' : 'bg-stone-50 text-stone-400 hover:text-amber-500 hover:bg-amber-50 border border-stone-200'} flex items-center justify-center transition cursor-pointer shrink-0">
-              <i class="fa-${isFollowed ? 'solid' : 'regular'} fa-star text-xs"></i>
+              ${isFollowed ? '<svg class="w-3 h-3 inline-block shrink-0" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' : '<svg class="w-3 h-3 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'}
             </button>
           </div>
 
@@ -197,15 +305,15 @@ function renderStudyCards(studies) {
         <div class="flex items-center gap-2 pt-4">
           <button 
             type="button" 
-            data-vibe-onclick="openStudyModal|t:${escapeHtml(st.nctId)} 
+            data-vibe-onclick="openStudyModal|${window.vibeEncodeToken(st.nctId)}" 
             class="flex-1 py-2.5 px-3 rounded-xl bg-mistral-cream hover:bg-mistral-orange hover:text-white text-mistral-ink font-semibold text-xs transition duration-150 flex items-center justify-center gap-1.5 cursor-pointer border border-mistral-beige-deep shadow-2xs">
             <span>Kriterler & Protokol Detayı</span>
-            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            <svg class="w-3 h-3 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
         </div>
       </div>
     `;
-  }).join('');
+  }).join(''));
 }
 
 // =============================================================
@@ -294,15 +402,15 @@ function renderFollowedStudies() {
   if (!container) return;
 
   if (followedStudies.length === 0) {
-    container.innerHTML = `
+    window.vibeSetHTML(container, `
       <div class="p-8 text-center rounded-xl bg-amber-50/40 border border-dashed border-amber-200 text-xs text-mistral-stone">
         Henüz takip ettiğiniz bir klinik çalışma yok. Aşağıdaki katalogda yer alan araştırmaların üzerindeki <strong>"Takip Et"</strong> butonuna tıklayarak çalışmaları buraya sabitleyebilir, canlı faz ve kabul durumlarını izleyebilirsiniz.
       </div>
-    `;
+    `);
     return;
   }
 
-  container.innerHTML = `
+  window.vibeSetHTML(container, `
     <div class="space-y-3">
       ${followedStudies.map((item, idx) => {
         const { badgeClass: phaseBadgeClass, label: phaseLabel } = getPhaseBadgeInfo(item.phases);
@@ -321,7 +429,7 @@ function renderFollowedStudies() {
                 </span>
                 ${item.statusChanged ? '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white font-bold text-[10px] animate-pulse">Durum Güncellendi!</span>' : ''}
               </div>
-              <h4 class="font-bold text-sm text-mistral-ink line-clamp-1 hover:text-mistral-orange transition cursor-pointer" data-vibe-onclick="openStudyModal|t:${escapeHtml(item.nctId)}>
+              <h4 class="font-bold text-sm text-mistral-ink line-clamp-1 hover:text-mistral-orange transition cursor-pointer" data-vibe-onclick="openStudyModal|${window.vibeEncodeToken(item.nctId)}">
                 ${escapeHtml(item.briefTitle)}
               </h4>
               <div class="text-[11px] text-mistral-stone flex items-center gap-3">
@@ -339,26 +447,26 @@ function renderFollowedStudies() {
 
               <button 
                 type="button" 
-                data-vibe-onclick="openStudyModal|t:${escapeHtml(item.nctId)} 
+                data-vibe-onclick="openStudyModal|${window.vibeEncodeToken(item.nctId)}" 
                 title="Detaylı Protokolü İncele"
                 class="px-3 py-1.5 rounded-lg bg-mistral-cream hover:bg-mistral-orange hover:text-white text-mistral-ink text-xs font-semibold border border-mistral-beige-deep transition cursor-pointer flex items-center gap-1">
                 <span>İncele</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                <svg class="w-3 h-3 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </button>
 
               <button 
                 type="button" 
-                data-vibe-onclick="removeFromFollowed|t:${escapeHtml(item.nctId)} 
+                data-vibe-onclick="removeFromFollowed|${window.vibeEncodeToken(item.nctId)}" 
                 title="Takibi Bırak"
                 class="w-7 h-7 rounded-lg hover:bg-rose-100 text-rose-600 border border-stone-200 transition cursor-pointer flex items-center justify-center">
-                <i class="fa-solid fa-trash-can text-xs"></i>
+                <svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </button>
             </div>
           </div>
         `;
       }).join('')}
     </div>
-  `;
+  `);
 }
 
 // Canlı Durumları ClinicalTrials.gov Üzerinden Yeniden Sorgula
@@ -371,15 +479,16 @@ async function refreshFollowedStudiesLive() {
   }
 
   const spinnerIcon = document.getElementById('refresh-spinner-icon');
-  if (spinnerIcon) spinnerIcon.classList.add('fa-spin');
+  if (spinnerIcon) spinnerIcon.classList.add('animate-spin');
 
   let updatedCount = 0;
 
   try {
     await Promise.all(followedStudies.map(async (item) => {
       try {
-        const res = await fetch(`/api/klinik/detail?id=${encodeURIComponent(item.nctId)}`);
-        const data = await res.json();
+        const data = isKlinikStandalone()
+          ? await fetchStudyDetailStandalone(item.nctId)
+          : await (await fetch(`/api/klinik/detail?id=${encodeURIComponent(item.nctId)}`)).json();
         if (data.success && data.study) {
           const fresh = data.study;
           if (fresh.overallStatus && fresh.overallStatus !== item.overallStatus) {
@@ -410,7 +519,7 @@ async function refreshFollowedStudiesLive() {
   } catch (err) {
     console.error('Canlı takip güncelleme hatası:', err);
   } finally {
-    if (spinnerIcon) spinnerIcon.classList.remove('fa-spin');
+    if (spinnerIcon) spinnerIcon.classList.remove('animate-spin');
   }
 }
 
@@ -444,9 +553,9 @@ function exportFollowedStudies() {
 }
 
 // Tüm Takip Listesini Temizle
-function clearFollowedStudies() {
+async function clearFollowedStudies() {
   if (followedStudies.length === 0) return;
-  if (confirm('Tüm takip listenizi temizlemek istediğinize emin misiniz?')) {
+  if (await window.VibeRuntime.confirm('Tüm takip listenizi temizlemek istediğinize emin misiniz?', { title: 'Takip Listesini Temizle', confirmLabel: 'Tümünü Sil' })) {
     followedStudies = [];
     saveFollowedToStorage();
     renderStudyCards(allStudies);
@@ -472,7 +581,7 @@ function openStudyModal(nctId) {
   const officialLink = `https://clinicaltrials.gov/study/${encodeURIComponent(st.nctId)}`;
   const isFollowed = followedStudies.some(item => item.nctId === st.nctId);
 
-  modalContent.innerHTML = `
+  window.vibeSetHTML(modalContent, `
     <!-- Modal Başlık -->
     <div class="p-6 border-b border-mistral-hairline flex items-start justify-between gap-4">
       <div>
@@ -494,10 +603,10 @@ function openStudyModal(nctId) {
       <div class="flex items-center gap-2 shrink-0">
         <button 
           type="button" 
-          data-vibe-onclick="seq2stop|toggleFollowStudy|t:${escapeHtml(st.nctId)}|openStudyModal|t:${escapeHtml(st.nctId)}" 
+          data-vibe-onclick="seq2stop|toggleFollowStudy|${window.vibeEncodeToken(st.nctId)}|openStudyModal|${window.vibeEncodeToken(st.nctId)}" 
           title="${isFollowed ?'Takibi Bırak' : 'Takip Et / Favla'}"
           class="px-3 py-1.5 rounded-lg ${isFollowed ? 'bg-amber-100 text-amber-700 border border-amber-300' : 'bg-stone-100 hover:bg-amber-50 text-mistral-ink border border-stone-200'} text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
-          <i class="fa-${isFollowed ? 'solid' : 'regular'} fa-star text-amber-500"></i>
+          ${isFollowed ? '<svg class="w-3.5 h-3.5 inline-block shrink-0 text-amber-500" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' : '<svg class="w-3.5 h-3.5 inline-block shrink-0 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'}
           <span>${isFollowed ? 'Takip Ediliyor' : 'Takip Et'}</span>
         </button>
         <button 
@@ -555,12 +664,12 @@ function openStudyModal(nctId) {
           rel="noopener" 
           class="px-4 py-2 rounded-lg bg-mistral-orange hover:bg-mistral-orange-deep text-white font-semibold text-xs transition flex items-center gap-1.5">
           <span>ClinicalTrials.gov Sayfasında Aç</span>
-          <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+          <svg class="w-3 h-3 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </a>
       </div>
 
     </div>
-  `;
+  `);
 
   modal.classList.remove('hidden');
 }
@@ -569,7 +678,7 @@ function openStudyModal(nctId) {
 function closeStudyModal() {
   const modal = document.getElementById('study-modal');
   const modalContent = document.getElementById('modal-study-content');
-  if (modalContent) modalContent.innerHTML = '';
+  if (modalContent) modalContent.replaceChildren();
   if (modal) modal.classList.add('hidden');
 }
 
@@ -618,11 +727,11 @@ function toggleTurkeyOnly() {
     if (isTurkeyOnly) {
       btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
       btn.classList.remove('bg-white', 'text-mistral-ink', 'border-mistral-hairline');
-      btn.innerHTML.textContent = "Yükleniyor...";
+      btn.textContent = "🇹🇷 Sadece Türkiye (Aktif)";
     } else {
       btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
       btn.classList.add('bg-white', 'text-mistral-ink', 'border-mistral-hairline');
-      btn.innerHTML.textContent = "Yükleniyor...";
+      btn.textContent = "🇹🇷 Sadece Türkiye";
     }
   }
   searchStudies();

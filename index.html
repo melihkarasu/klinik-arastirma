@@ -50,9 +50,9 @@
               value="kanser"
               data-vibe-onkeydown="enter|searchStudies"
               class="w-full pl-10 pr-4 py-3 rounded-lg bg-white border border-mistral-hairline text-sm text-mistral-ink placeholder:text-mistral-stone focus:outline-none focus:border-mistral-orange transition">
-            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-mistral-stone text-sm"></i>
+            <svg class="w-4 h-4 absolute left-3.5 top-4 text-mistral-stone pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <span id="search-loading" class="hidden absolute right-3.5 top-3.5 text-mistral-orange text-sm">
-              <i class="fa-solid fa-spinner fa-spin"></i>
+              <svg class="animate-spin w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
             </span>
           </div>
 
@@ -71,14 +71,14 @@
             data-vibe-onclick="searchStudies" 
             class="px-6 py-3 rounded-lg bg-mistral-orange hover:bg-mistral-orange-deep text-white text-sm font-semibold transition shadow-xs cursor-pointer flex items-center justify-center gap-2 shrink-0">
             <span>Araştırmaları Bul</span>
-            <i class="fa-solid fa-arrow-right text-xs"></i>
+            <svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
         </div>
 
         <!-- Hızlı Konu & Hastalık Çipleri -->
         <div class="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-mistral-slate">
           <span class="font-medium text-mistral-stone mr-1 flex items-center gap-1">
-            <i class="fa-solid fa-bolt text-mistral-orange text-[10px]"></i> Popüler Alanlar:
+            <svg class="w-3 h-3 inline-block shrink-0 text-mistral-orange" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Popüler Alanlar:
           </span>
           <button type="button" data-vibe-onclick="selectPresetCondition|s:a2Fuc2Vy" id="cond-kanser" class="preset-cond-btn active px-2.5 py-1 rounded-md bg-stone-900 text-white font-medium cursor-pointer">Kanser / Onkoloji</button>
           <button type="button" data-vibe-onclick="selectPresetCondition|s:ZGl5YWJldA==" id="cond-diyabet" class="preset-cond-btn px-2.5 py-1 rounded-md bg-stone-100 hover:bg-mistral-cream text-mistral-ink font-medium cursor-pointer">Diyabet</button>
@@ -125,7 +125,7 @@
               id="btn-refresh-followed"
               title="ClinicalTrials.gov üzerinden en güncel durumları sorgula"
               class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-arrows-rotate text-xs" id="refresh-spinner-icon"></i>
+              <svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="refresh-spinner-icon"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
               <span>Canlı Durumları Güncelle</span>
             </button>
             <button 
@@ -133,7 +133,7 @@
               data-vibe-onclick="exportFollowedStudies" 
               title="Takip Listesini Kopyala"
               class="px-3 py-2 rounded-lg bg-white border border-mistral-hairline hover:bg-mistral-cream text-mistral-ink text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-2xs">
-              <i class="fa-brands fa-markdown text-mistral-stone"></i>
+              <svg class="w-3.5 h-3.5 inline-block shrink-0 text-mistral-stone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 15V9l3 3 3-3v6"/><path d="M17 9v6"/><path d="m14.5 12.5 2.5 2.5 2.5-2.5"/></svg>
               <span>Listeyi Kopyala</span>
             </button>
             <button 
@@ -141,7 +141,7 @@
               data-vibe-onclick="clearFollowedStudies" 
               title="Tüm Takibi Temizle"
               class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 transition cursor-pointer">
-              <i class="fa-solid fa-trash-can"></i>
+              <svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
         </div>
@@ -165,7 +165,7 @@
       <!-- ÇALIŞMA KARTLARI IZGARASI -->
       <div id="studies-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
         <div class="col-span-full p-12 text-center text-sm text-mistral-stone">
-          <i class="fa-solid fa-spinner fa-spin text-xl text-mistral-orange mb-2 block"></i>
+          <svg class="animate-spin w-5 h-5 inline-block text-mistral-orange mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
           Klinik araştırmalar yükleniyor...
         </div>
       </div>
@@ -183,7 +183,7 @@
   <footer class="bg-mistral-cream border-t border-mistral-beige-deep py-5 px-4 sm:px-6 text-mistral-slate text-xs">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
       <span>MK Studio · Zero-Backend Standalone Edition (Veriler yalnızca tarayıcınızda saklanır)</span>
-      <a href="https://github.com/melihkarasu/VibeCodedApps" target="_blank" rel="noopener noreferrer" class="hover:text-mistral-orange transition font-medium">VibeCodedApps Monorepo &rarr;</a>
+      <a href="https://github.com/melihkarasu" target="_blank" rel="noopener noreferrer" class="hover:text-mistral-orange transition font-medium">GitHub Profilim &rarr;</a>
     </div>
   </footer>
   <script src="js/app.js" defer></script>
